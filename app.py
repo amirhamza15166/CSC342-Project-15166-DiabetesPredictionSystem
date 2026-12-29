@@ -73,8 +73,125 @@ st.set_page_config(
     page_title="ANN-06 | Diabetes Prediction System",
     page_icon="🩺",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
+
+
+# --------------------------------------------------------------------------- #
+# Design system (clinical teal theme, presentation-ready)
+# --------------------------------------------------------------------------- #
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+    .stApp { background: linear-gradient(180deg, #F2F8F7 0%, #FFFFFF 340px); }
+    .block-container { padding-top: 1.6rem; padding-bottom: 2.5rem; max-width: 1400px; }
+    h1, h2, h3 { color: #07332F; letter-spacing: -0.02em; }
+    h2 { margin-top: 1.4rem; }
+    /* Sidebar */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #052E2B 0%, #0B4F4A 55%, #0F766E 100%);
+    }
+    [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3, [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] label, [data-testid="stSidebar"] .stCaption {
+        color: #E6FFFA !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #E6FFFA; }
+    [data-testid="stSidebar"] hr { border-color: rgba(255,255,255,0.25); }
+    [data-testid="stSidebar"] [data-testid="stLinkButton"] a {
+        background: rgba(255,255,255,0.14) !important;
+        border: 1px solid rgba(255,255,255,0.45) !important;
+        border-radius: 12px; transition: all .18s ease;
+    }
+    [data-testid="stSidebar"] [data-testid="stLinkButton"] p {
+        color: #FFFFFF !important; font-weight: 700;
+    }
+    [data-testid="stSidebar"] [data-testid="stLinkButton"] a:hover {
+        background: #FFFFFF !important; transform: translateY(-1px);
+    }
+    [data-testid="stSidebar"] [data-testid="stLinkButton"] a:hover p {
+        color: #0B4F4A !important;
+    }
+    /* Hero banner */
+    .hero {
+        background: linear-gradient(120deg, #052E2B 0%, #0F766E 55%, #14B8A6 100%);
+        border-radius: 24px; padding: 2.1rem 2.4rem; color: #FFFFFF;
+        box-shadow: 0 18px 40px rgba(15,118,110,0.28); margin-bottom: 1.2rem;
+    }
+    .hero-badge {
+        display: inline-block; background: rgba(255,255,255,0.16);
+        border: 1px solid rgba(255,255,255,0.4); border-radius: 999px;
+        padding: 0.28rem 0.85rem; font-size: 0.8rem; font-weight: 700;
+        letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.9rem;
+    }
+    .hero h1 { color: #FFFFFF; font-size: 2.55rem; font-weight: 800; margin: 0 0 0.55rem 0; }
+    .hero p { color: #D7F5EF; font-size: 1.04rem; line-height: 1.55; margin: 0; max-width: 820px; }
+    .hero-chips { margin-top: 1.15rem; display: flex; flex-wrap: wrap; gap: 0.55rem; }
+    .hero-chip {
+        background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.32);
+        border-radius: 999px; padding: 0.38rem 0.9rem; font-size: 0.86rem; font-weight: 600;
+    }
+    /* KPI metric cards */
+    [data-testid="stMetric"] {
+        background: #FFFFFF; border: 1px solid #D9ECE9; border-top: 4px solid #14B8A6;
+        border-radius: 16px; padding: 1rem 1.1rem;
+        box-shadow: 0 8px 22px rgba(7,51,47,0.07);
+    }
+    [data-testid="stMetricLabel"] { color: #52706B; font-weight: 600; }
+    [data-testid="stMetricValue"] { color: #07332F; font-weight: 800; }
+    /* Tabs as pills */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 0.5rem; background: #E6F4F1; border-radius: 16px; padding: 0.45rem;
+    }
+    .stTabs [data-baseweb="tab"] {
+        border-radius: 12px; padding: 0.65rem 1.25rem; font-weight: 700; color: #0B4F4A;
+    }
+    .stTabs [aria-selected="true"] {
+        background: linear-gradient(120deg, #0F766E, #14B8A6); color: #FFFFFF !important;
+        box-shadow: 0 8px 18px rgba(15,118,110,0.30);
+    }
+    .stTabs [data-baseweb="tab-highlight"] { display: none; }
+    /* Form + inputs */
+    [data-testid="stForm"] {
+        background: #FFFFFF; border: 1px solid #D9ECE9; border-radius: 20px;
+        padding: 1.3rem 1.4rem; box-shadow: 0 10px 26px rgba(7,51,47,0.07);
+    }
+    .stNumberInput input, .stSelectbox div[data-baseweb="select"] > div {
+        border-radius: 12px !important;
+    }
+    /* Buttons */
+    .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
+        border-radius: 12px; font-weight: 700; transition: all .18s ease;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover { transform: translateY(-1px); }
+    [data-testid="stFormSubmitButton"] > button {
+        background: linear-gradient(120deg, #0F766E, #14B8A6); border: none;
+        color: #FFFFFF; padding: 0.85rem 1rem; font-size: 1.02rem;
+        box-shadow: 0 12px 24px rgba(15,118,110,0.32);
+    }
+    [data-testid="stFormSubmitButton"] > button:hover {
+        background: linear-gradient(120deg, #0B4F4A, #0F766E); color: #FFFFFF;
+    }
+    /* Alerts, expander, tables, code */
+    [data-testid="stAlert"] { border-radius: 16px; }
+    [data-testid="stExpander"] {
+        background: #FFFFFF; border: 1px solid #D9ECE9; border-radius: 16px;
+    }
+    [data-testid="stDataFrame"] { border-radius: 14px; overflow: hidden; }
+    .stCodeBlock, [data-testid="stCode"] { border-radius: 14px; }
+    [data-testid="stProgress"] > div > div > div {
+        background: linear-gradient(90deg, #14B8A6, #F59E0B, #EF4444);
+    }
+    .app-footer {
+        text-align: center; color: #52706B; font-size: 0.88rem; padding: 0.6rem 0 0.2rem 0;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 # --------------------------------------------------------------------------- #
 # Cached loaders
@@ -246,23 +363,26 @@ other = configs[other_key]
 # --------------------------------------------------------------------------- #
 # Header + KPI cards
 # --------------------------------------------------------------------------- #
-head_left, head_right = st.columns([2.2, 1])
-with head_left:
-    st.title("🩺 Diabetes Prediction System")
-    st.markdown(
-        "**ANN-06 · CSC-342(L) Artificial Neural Networks and Deep Learning**  \n"
-        "An Artificial Neural Network (MLP ensemble) trained on the Kaggle "
-        "Pima Indians Diabetes dataset predicts diabetes risk from eight "
-        "diagnostic measurements — with live prediction, full model "
-        "comparison and transparent methodology for presentation and viva."
-    )
-with head_right:
-    with st.container(border=True):
-        st.markdown("**Student:** AMIR HAMZA (15166)")
-        st.markdown("**Category:** ANN / MLP")
-        st.markdown("**Dataset:** Kaggle — 768 records")
-        st.markdown("**Final model:** Config B ensemble")
-        st.markdown("**Presentation:** 30 Dec 2026")
+st.markdown(
+    """
+    <div class="hero">
+        <div class="hero-badge">ANN-06 · CSC-342(L) · Final Term Project</div>
+        <h1>🩺 Diabetes Prediction System</h1>
+        <p>An Artificial Neural Network (MLP ensemble) trained on the Kaggle
+        Pima Indians Diabetes dataset predicts diabetes risk from eight
+        diagnostic measurements, with live prediction, full model comparison
+        and transparent methodology for presentation and viva.</p>
+        <div class="hero-chips">
+            <span class="hero-chip">Student: AMIR HAMZA (15166)</span>
+            <span class="hero-chip">Category: ANN / MLP</span>
+            <span class="hero-chip">Dataset: 768 records</span>
+            <span class="hero-chip">Final model: Config B ensemble</span>
+            <span class="hero-chip">Presentation: 30 Dec 2026</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 with st.expander("How to use this app in 30 seconds", expanded=False):
     st.markdown(
@@ -483,7 +603,7 @@ with tab_performance:
             y=["Actual non-diabetic", "Actual diabetic"],
             text=cm,
             texttemplate="%{text}",
-            colorscale="Blues",
+            colorscale=[[0, "#E6F4F1"], [0.55, "#2DD4BF"], [1, "#0B4F4A"]],
             showscale=False,
         )
     )
@@ -537,15 +657,15 @@ with tab_performance:
     loss_col, acc_col = st.columns(2)
     with loss_col:
         fig = go.Figure()
-        fig.add_scatter(y=history["loss"], name="Training loss")
-        fig.add_scatter(y=history["val_loss"], name="Validation loss")
+        fig.add_scatter(y=history["loss"], name="Training loss", line={"color": "#0F766E", "width": 3})
+        fig.add_scatter(y=history["val_loss"], name="Validation loss", line={"color": "#F59E0B", "width": 3})
         fig.update_layout(title="Loss by epoch", xaxis_title="Epoch",
                           yaxis_title="Binary cross-entropy", height=340)
         st.plotly_chart(fig, use_container_width=True)
     with acc_col:
         fig = go.Figure()
-        fig.add_scatter(y=history["accuracy"], name="Training accuracy")
-        fig.add_scatter(y=history["val_accuracy"], name="Validation accuracy")
+        fig.add_scatter(y=history["accuracy"], name="Training accuracy", line={"color": "#0F766E", "width": 3})
+        fig.add_scatter(y=history["val_accuracy"], name="Validation accuracy", line={"color": "#F59E0B", "width": 3})
         fig.update_layout(title="Accuracy by epoch", xaxis_title="Epoch",
                           yaxis_title="Accuracy", height=340)
         st.plotly_chart(fig, use_container_width=True)
@@ -684,7 +804,9 @@ with tab_method:
     )
 
 st.divider()
-st.caption(
-    "ANN-06 Diabetes Prediction System | CSC-342(L) | AMIR HAMZA (15166) | "
-    "TensorFlow/Keras ANN + Streamlit | Educational demonstration only."
+st.markdown(
+    '<div class="app-footer"><b>ANN-06 Diabetes Prediction System</b> | CSC-342(L) | '
+    "AMIR HAMZA (15166) | TensorFlow/Keras ANN + Streamlit | "
+    "Educational demonstration only.</div>",
+    unsafe_allow_html=True,
 )

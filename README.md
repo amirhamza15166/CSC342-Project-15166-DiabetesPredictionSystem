@@ -78,8 +78,9 @@ Full metrics: `results/metrics.json`; comparison table:
 
 ## Streamlit application
 
-`app.py` is a clinical-dashboard Streamlit app (native theme in
-`.streamlit/config.toml`, no fragile custom CSS):
+`app.py` is a clinical-dashboard Streamlit app with a custom clinical-teal
+design system (gradient hero banner, KPI cards, pill tabs, dark-teal sidebar;
+base theme in `.streamlit/config.toml`):
 
 - **Sidebar:** project identity, educational disclaimer, selector to switch
   between Config A and Config B, dataset link.
