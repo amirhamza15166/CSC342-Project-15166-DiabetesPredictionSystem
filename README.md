@@ -1,6 +1,20 @@
-# ANN-06 Diabetes Prediction System
+<div align="center">
+
+# 🩺 ANN-06 Diabetes Prediction System
 
 **CSC-342(L) Artificial Neural Networks and Deep Learning — Final Term Project**
+
+![Python](https://img.shields.io/badge/Python-3.11-0F766E?style=for-the-badge&logo=python&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow%2FKeras-ANN%20MLP-0B4F4A?style=for-the-badge&logo=tensorflow&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-Live%20App-14B8A6?style=for-the-badge&logo=streamlit&logoColor=white)
+![Test Accuracy](https://img.shields.io/badge/Test%20Accuracy-79.31%25-F59E0B?style=for-the-badge)
+![ROC-AUC](https://img.shields.io/badge/ROC--AUC-0.8631-0F766E?style=for-the-badge)
+
+**[▶ Open the live application](https://csc342-diabetes-15166.streamlit.app/)**
+
+![Diabetes Prediction System — Live Prediction](screenshots/application.png)
+
+</div>
 
 - **Student:** AMIR HAMZA
 - **Registration number:** 15166

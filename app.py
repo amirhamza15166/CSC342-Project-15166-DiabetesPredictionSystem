@@ -625,6 +625,9 @@ with tab_performance:
             if curve:
                 fig.add_scatter(
                     x=curve["fpr"], y=curve["tpr"], mode="lines",
+                    line={"color": "#0F766E" if key == "config_b" else "#64748B", "width": 3},
+                    fill="tozeroy" if key == "config_b" else None,
+                    fillcolor="rgba(20,184,166,0.14)",
                     name=f"{configs[key]['label'].split(' - ')[0]} "
                          f"(AUC {configs[key]['test']['roc_auc']:.3f})",
                 )
@@ -717,7 +720,7 @@ with tab_method:
             go.Bar(
                 x=["Non-diabetic (0)", "Diabetic (1)"],
                 y=counts.values,
-                marker_color=["#10B981", "#EF4444"],
+                marker_color=["#14B8A6", "#F59E0B"],
                 text=counts.values,
                 textposition="outside",
             )
