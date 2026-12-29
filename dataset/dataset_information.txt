@@ -1,0 +1,29 @@
+Dataset: Pima Indians Diabetes Database
+Allocated source (Kaggle): https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database
+Original source: UCI Machine Learning Repository; National Institute of
+Diabetes and Digestive and Kidney Diseases (donor: Vincent Sigillito,
+Applied Physics Laboratory, Johns Hopkins University).
+
+File in this repository: dataset/diabetes.csv
+Records: 768 (500 non-diabetic Outcome=0, 268 diabetic Outcome=1)
+Features (8): Pregnancies, Glucose, BloodPressure (diastolic),
+SkinThickness, Insulin, BMI, DiabetesPedigreeFunction, Age
+Target: Outcome (0 = non-diabetic, 1 = diabetic)
+Population: females aged 21 years and above of Pima Indian heritage.
+
+Known data-quality issue: 0 encodes a missing measurement for Glucose (5),
+BloodPressure (35), SkinThickness (227), Insulin (374) and BMI (11).
+Pregnancies = 0 is a genuine value. See src/train_model.py for the
+training-split median imputation used to handle this.
+
+Educational demonstration only - not a clinical diagnostic system.
+
+Download provenance: diabetes.csv downloaded from Kaggle on 2026-12-26 and
+verified in this project: 768 rows x 9 columns, Outcome counts 500/268,
+SHA-256 698c203a14aa31941d2251175330c9199f3ccdb31597abbba2a3e35416257a72.
+Note: the allocated uciml Kaggle page was unavailable when checked on
+2026-12-26; the downloaded file's values are identical, row for row, to the
+UCI/OpenML original of the same dataset.
+Actual Kaggle source page used for the download on 2026-12-26:
+https://www.kaggle.com/datasets/mragpavank/diabetes (Pima Indians Diabetes
+Database, diabetes.csv), because the allocated uciml page was unavailable.
