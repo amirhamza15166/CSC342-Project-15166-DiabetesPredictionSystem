@@ -78,7 +78,7 @@ results/model_comparison.csv  Side-by-side comparison table
 results/history_config_*.csv  Training history per epoch
 results/loss.png, accuracy.png, confusion_matrix.png,
 results/class_distribution.png, glucose_bmi_by_outcome.png  Graphs
-screenshots/README.txt        How to capture the 3 required screenshots
+screenshots/*.png             3 application screenshots (all tabs)
 .streamlit/config.toml        Clinical teal UI theme
 
 HOW TO RUN LOCALLY
@@ -86,15 +86,15 @@ HOW TO RUN LOCALLY
 pip install -r requirements.txt
 streamlit run app.py
 
-REMAINING STEPS (need your own accounts)
----------------------------------------
-1. Create GitHub repo: CSC342-Project-15166-DiabetesPredictionSystem
-   and push this folder.
-2. Deploy app.py on Streamlit Community Cloud (share.streamlit.io).
-3. Paste the GitHub + live app links into README.md, app sidebar and
-   Project_Report.pdf Sections 16-17.
-4. Capture screenshots/application.png, application_performance.png and
-   application_methodology.png from the deployed app (report Section 15).
-5. Keep the deployed app live for the 30 Dec 2026 presentation/viva.
+DEPLOYMENT (completed 29 Dec 2026)
+----------------------------------
+GitHub repository (public):
+https://github.com/amirhamza15166/CSC342-Project-15166-DiabetesPredictionSystem
+Live application (Streamlit Community Cloud):
+https://csc342-diabetes-15166.streamlit.app/
+Both links are in README.md, the app sidebar and Project_Report.pdf
+Sections 16-17. Application screenshots are in screenshots/ and in
+report Section 15 (Figures 6-8). Keep the app live for the
+30 Dec 2026 presentation/viva.
 
 NOTE: Educational demonstration only - not a medical diagnostic system.

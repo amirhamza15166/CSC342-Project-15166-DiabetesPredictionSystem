@@ -155,7 +155,7 @@ Dependencies are pinned in `requirements.txt`; no secrets are required.
 ```
 CSC342-Project-15166-DiabetesPredictionSystem/
 ├── app.py                          # Streamlit application
-├── .streamlit/config.toml          # native Streamlit theme
+├── .streamlit/config.toml          # clinical-teal theme
 ├── dataset/
 │   ├── diabetes.csv
 │   └── dataset_information.txt
