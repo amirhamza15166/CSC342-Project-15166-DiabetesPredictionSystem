@@ -1,0 +1,682 @@
+"""
+ANN-06 Diabetes Prediction System - Streamlit application.
+
+CSC-342(L) Artificial Neural Networks and Deep Learning
+Student: AMIR HAMZA (15166)
+
+Loads the actual TensorFlow/Keras models trained by src/train_model.py
+(Config A baseline MLP and Config B tuned MLP), applies the exact
+training-split preprocessing stored in models/preprocessor.json, and
+generates predictions dynamically. No prediction is hardcoded.
+
+Educational demonstration only - not a medical diagnostic system.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent
+MODELS_DIR = ROOT / "models"
+RESULTS_DIR = ROOT / "results"
+DATASET_PATH = ROOT / "dataset" / "diabetes.csv"
+
+FEATURES = [
+    "Pregnancies",
+    "Glucose",
+    "BloodPressure",
+    "SkinThickness",
+    "Insulin",
+    "BMI",
+    "DiabetesPedigreeFunction",
+    "Age",
+]
+
+# (label, unit, min, max, default, step, help text)
+INPUT_SPECS = {
+    "Pregnancies": ("Pregnancies", "count", 0.0, 17.0, 2.0, 1.0,
+                    "Number of times pregnant. 0 is a real value here."),
+    "Glucose": ("Glucose", "mg/dL", 0.0, 220.0, 120.0, 1.0,
+                "Plasma glucose 2 hours after an oral glucose tolerance test. Enter 0 if unknown - the training median is used."),
+    "BloodPressure": ("Blood Pressure (diastolic)", "mm Hg", 0.0, 140.0, 70.0, 1.0,
+                      "Diastolic blood pressure. Enter 0 if unknown - the training median is used."),
+    "SkinThickness": ("Skin Thickness", "mm", 0.0, 110.0, 25.0, 1.0,
+                      "Triceps skin-fold thickness. Enter 0 if unknown - the training median is used."),
+    "Insulin": ("Insulin", "mu U/ml", 0.0, 900.0, 80.0, 1.0,
+                "2-hour serum insulin. Enter 0 if unknown - the training median is used."),
+    "BMI": ("BMI", "kg/m^2", 0.0, 70.0, 30.0, 0.1,
+            "Body mass index. Enter 0 if unknown - the training median is used."),
+    "DiabetesPedigreeFunction": ("Diabetes Pedigree Function", "score", 0.0, 2.5, 0.45, 0.01,
+                                 "Score for genetic/family influence of diabetes."),
+    "Age": ("Age", "years", 21.0, 100.0, 35.0, 1.0,
+            "Age in years. The dataset contains females aged 21 and above."),
+}
+
+SAMPLE_PATIENTS = {
+    "Typical low-risk sample": {
+        "Pregnancies": 1, "Glucose": 95, "BloodPressure": 66, "SkinThickness": 24,
+        "Insulin": 90, "BMI": 23.5, "DiabetesPedigreeFunction": 0.30, "Age": 28,
+    },
+    "Typical high-risk sample": {
+        "Pregnancies": 6, "Glucose": 175, "BloodPressure": 88, "SkinThickness": 38,
+        "Insulin": 180, "BMI": 38.5, "DiabetesPedigreeFunction": 0.90, "Age": 52,
+    },
+}
+
+st.set_page_config(
+    page_title="ANN-06 | Diabetes Prediction System",
+    page_icon="🩺",
+    layout="wide",
+)
+
+
+# --------------------------------------------------------------------------- #
+# Cached loaders
+# --------------------------------------------------------------------------- #
+@st.cache_resource(show_spinner="Loading trained ANN model(s)...")
+def load_models(config_key: str, members: int):
+    """Load one model (Config A) or the 5-model ensemble (Config B)."""
+    from tensorflow import keras  # imported lazily so the page shell renders first
+
+    if members > 1:
+        return [
+            keras.models.load_model(MODELS_DIR / f"model_{config_key}_member{i}.keras")
+            for i in range(1, members + 1)
+        ]
+    return [keras.models.load_model(MODELS_DIR / f"model_{config_key}.keras")]
+
+
+@st.cache_data
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@st.cache_data
+def load_dataset() -> pd.DataFrame:
+    return pd.read_csv(DATASET_PATH)
+
+
+@st.cache_data
+def load_history(config_key: str) -> pd.DataFrame:
+    return pd.read_csv(RESULTS_DIR / f"history_{config_key}.csv")
+
+
+def predict_probability(config_key: str, values: dict, members: int) -> tuple[float, list[str]]:
+    """Apply training preprocessing, then run the trained Keras model(s).
+
+    Config B additionally computes the three engineered interaction features
+    (Glucose x BMI, Age x BMI, Glucose per Age) exactly as in training, and
+    averages the probabilities of its 5 ensemble members.
+    """
+    preprocessor = load_json(MODELS_DIR / "preprocessor.json")
+    imputed = []
+    row = []
+    for feature in FEATURES:
+        value = float(values[feature])
+        if feature in preprocessor["zero_as_missing"] and value == 0:
+            value = float(preprocessor["medians"][feature])
+            imputed.append(feature)
+        row.append(value)
+    x = np.array([row], dtype=float)
+    if config_key == "config_b":
+        glucose, bmi, age = x[0, 1], x[0, 5], x[0, 7]
+        x = np.column_stack(
+            [x, glucose * bmi / 100.0, age * bmi / 10.0, glucose / max(age, 1.0)]
+        )
+        mean = np.array(preprocessor["scaler_mean_engineered"])
+        scale = np.array(preprocessor["scaler_scale_engineered"])
+    else:
+        mean = np.array(preprocessor["scaler_mean"])
+        scale = np.array(preprocessor["scaler_scale"])
+    x_scaled = (x - mean) / scale
+    probabilities = [
+        float(model.predict(x_scaled, verbose=0).ravel()[0])
+        for model in load_models(config_key, members)
+    ]
+    return float(np.mean(probabilities)), imputed
+
+
+def clinical_benchmarks(values: dict) -> pd.DataFrame:
+    """Reference-range context for the entered values (educational only)."""
+    glucose, bmi, bp = values["Glucose"], values["BMI"], values["BloodPressure"]
+
+    def glucose_note(v):
+        if v == 0:
+            return "Unknown (median imputed)"
+        if v < 140:
+            return "Below 140 - normal range for 2-hour glucose"
+        if v < 200:
+            return "140-199 - impaired glucose tolerance range"
+        return "200+ - diabetes range on a 2-hour test"
+
+    def bmi_note(v):
+        if v == 0:
+            return "Unknown (median imputed)"
+        if v < 18.5:
+            return "Underweight (<18.5)"
+        if v < 25:
+            return "Normal weight (18.5-24.9)"
+        if v < 30:
+            return "Overweight (25-29.9)"
+        return "Obese (30+)"
+
+    def bp_note(v):
+        if v == 0:
+            return "Unknown (median imputed)"
+        if v < 80:
+            return "Diastolic below 80 - normal"
+        if v < 90:
+            return "Diastolic 80-89 - elevated / stage 1 range"
+        return "Diastolic 90+ - stage 2 range"
+
+    rows = [
+        ("Glucose", f"{glucose:g} mg/dL", glucose_note(glucose)),
+        ("BMI", f"{bmi:g} kg/m^2", bmi_note(bmi)),
+        ("Blood Pressure (diastolic)", f"{bp:g} mm Hg", bp_note(bp)),
+        ("Age", f"{values['Age']:g} years", "Dataset scope: females aged 21+"),
+        ("Pregnancies", f"{values['Pregnancies']:g}", "Higher counts correlate with risk in this dataset"),
+        ("Diabetes Pedigree Function", f"{values['DiabetesPedigreeFunction']:g}",
+         "Higher score = stronger family/genetic influence"),
+    ]
+    return pd.DataFrame(rows, columns=["Measurement", "Your value", "Reference context"])
+
+
+# --------------------------------------------------------------------------- #
+# Sidebar
+# --------------------------------------------------------------------------- #
+metrics = load_json(RESULTS_DIR / "metrics.json")
+configs = metrics["configurations"]
+selected_default = metrics["selected_model"]
+
+with st.sidebar:
+    st.title("ANN-06")
+    st.subheader("Diabetes Predictor")
+    st.caption("CSC-342(L) Artificial Neural Networks and Deep Learning")
+    st.caption("AMIR HAMZA - Registration No. 15166")
+    st.warning("Educational demonstration only. Not for medical diagnosis.")
+
+    config_labels = {key: cfg["label"] for key, cfg in configs.items()}
+    config_key = st.selectbox(
+        "ANN configuration",
+        options=list(configs.keys()),
+        index=list(configs.keys()).index(selected_default),
+        format_func=lambda k: config_labels[k],
+        help="Switch between the two trained configurations compared in this project. "
+             "The default is the model selected by validation F1-score.",
+    )
+    st.caption(f"Selected model by validation F1: **{config_labels[selected_default]}**")
+    st.success(
+        "Final model: 5-MLP ensemble + engineered interaction features. "
+        "Dataset: Kaggle diabetes.csv (768 records, verified)."
+    )
+
+    st.divider()
+    st.markdown("**Quick links**")
+    st.link_button(
+        "Kaggle dataset",
+        "https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database",
+        use_container_width=True,
+    )
+    # Replace with the published repository URL after pushing to GitHub.
+    st.caption("GitHub repository: add the public link here and in README.md after publishing.")
+    st.divider()
+    st.caption(
+        "Dataset scope: the Pima Indians Diabetes dataset contains records of "
+        "females aged 21+ of Pima Indian heritage (768 records)."
+    )
+
+cfg = configs[config_key]
+other_key = "config_b" if config_key == "config_a" else "config_a"
+other = configs[other_key]
+
+# --------------------------------------------------------------------------- #
+# Header + KPI cards
+# --------------------------------------------------------------------------- #
+head_left, head_right = st.columns([2.2, 1])
+with head_left:
+    st.title("🩺 Diabetes Prediction System")
+    st.markdown(
+        "**ANN-06 · CSC-342(L) Artificial Neural Networks and Deep Learning**  \n"
+        "An Artificial Neural Network (MLP ensemble) trained on the Kaggle "
+        "Pima Indians Diabetes dataset predicts diabetes risk from eight "
+        "diagnostic measurements — with live prediction, full model "
+        "comparison and transparent methodology for presentation and viva."
+    )
+with head_right:
+    with st.container(border=True):
+        st.markdown("**Student:** AMIR HAMZA (15166)")
+        st.markdown("**Category:** ANN / MLP")
+        st.markdown("**Dataset:** Kaggle — 768 records")
+        st.markdown("**Final model:** Config B ensemble")
+        st.markdown("**Presentation:** 30 Dec 2026")
+
+with st.expander("How to use this app in 30 seconds", expanded=False):
+    st.markdown(
+        "1. **Live Prediction:** load a sample patient or enter the 8 measurements, "
+        "then press **Predict Diabetes Risk**.\n"
+        "2. **Model Performance:** compare Config A vs Config B — metrics, confusion "
+        "matrix, ROC curve, feature importance and training curves.\n"
+        "3. **Data & Methodology:** dataset, preprocessing, architecture diagram and limitations.\n"
+        "Switch configurations any time from the sidebar selector."
+    )
+
+kpi_cols = st.columns(5)
+for col, name, key in zip(
+    kpi_cols,
+    ["Test Accuracy", "Test Precision", "Test Recall", "Test F1-Score", "Test ROC-AUC"],
+    ["accuracy", "precision", "recall", "f1", "roc_auc"],
+):
+    delta = cfg["test"][key] - other["test"][key]
+    col.metric(
+        name,
+        f"{cfg['test'][key]:.1%}",
+        delta=f"{delta:+.1%} vs {other['label'].split(' - ')[0]}",
+        help="Measured once on the held-out 15% test split.",
+    )
+
+tab_predict, tab_performance, tab_method = st.tabs(
+    ["🩺 Live Prediction", "📊 Model Performance & Comparison", "ℹ️ Data & Methodology"]
+)
+
+# --------------------------------------------------------------------------- #
+# Tab 1 - Live prediction
+# --------------------------------------------------------------------------- #
+with tab_predict:
+    left, right = st.columns([1.15, 1])
+
+    with left:
+        st.subheader("Patient diagnostic inputs")
+        sample_cols = st.columns(2)
+        for col, (sample_name, sample_values) in zip(sample_cols, SAMPLE_PATIENTS.items()):
+            if col.button(sample_name, use_container_width=True):
+                for feature, value in sample_values.items():
+                    st.session_state[f"input_{feature}"] = float(value)
+                st.rerun()
+
+        with st.form("prediction_form"):
+            values = {}
+            grid = st.columns(2)
+            for i, feature in enumerate(FEATURES):
+                label, unit, low, high, default, step, help_text = INPUT_SPECS[feature]
+                with grid[i % 2]:
+                    values[feature] = st.number_input(
+                        f"{label} ({unit})",
+                        min_value=low,
+                        max_value=high,
+                        value=float(st.session_state.get(f"input_{feature}", default)),
+                        step=step,
+                        key=f"input_{feature}",
+                        help=help_text,
+                    )
+            submitted = st.form_submit_button(
+                "Predict Diabetes Risk", type="primary", use_container_width=True
+            )
+
+    with right:
+        st.subheader("Prediction result")
+        if submitted:
+            try:
+                probability, imputed = predict_probability(config_key, values, cfg.get('ensemble_members', 1))
+            except Exception as exc:  # model file missing / load failure
+                st.error(f"The trained model could not be loaded or run: {exc}")
+            else:
+                threshold = float(cfg.get("threshold", 0.5))
+                high_risk = probability >= threshold
+                if high_risk:
+                    st.error("### High Risk (Diabetic)")
+                else:
+                    st.success("### Low Risk (Non-Diabetic)")
+                st.metric("Predicted probability of diabetes", f"{probability:.1%}")
+                st.progress(min(max(probability, 0.0), 1.0))
+
+                gauge = go.Figure(
+                    go.Indicator(
+                        mode="gauge+number",
+                        value=probability * 100,
+                        number={"suffix": "%"},
+                        gauge={
+                            "axis": {"range": [0, 100]},
+                            "bar": {"color": "#EF4444" if high_risk else "#10B981"},
+                            "steps": [
+                                {"range": [0, 50], "color": "#D1FAE5"},
+                                {"range": [50, 100], "color": "#FEE2E2"},
+                            ],
+                            "threshold": {
+                                "line": {"color": "#111827", "width": 3},
+                                "value": threshold * 100,
+                            },
+                        },
+                        title={"text": f"Diabetes probability (decision threshold {threshold:.0%})"},
+                    )
+                )
+                gauge.update_layout(height=260, margin=dict(l=20, r=20, t=50, b=10))
+                st.plotly_chart(gauge, use_container_width=True)
+
+                if imputed:
+                    st.info(
+                        "Entered as 0 (unknown), so the training-split median was used for: "
+                        + ", ".join(imputed)
+                        + ". This is the same missing-value handling used in training."
+                    )
+                st.markdown("**Your inputs against reference ranges**")
+                st.dataframe(
+                    clinical_benchmarks(values), hide_index=True, use_container_width=True
+                )
+                st.caption(
+                    "Reference ranges are general educational context, not a diagnosis. "
+                    "The prediction above comes from the trained ANN model."
+                )
+                result_payload = {
+                    "project": "ANN-06 Diabetes Prediction System",
+                    "model": cfg["label"],
+                    "inputs": {k: float(v) for k, v in values.items()},
+                    "imputed_with_training_median": imputed,
+                    "predicted_probability": round(probability, 4),
+                    "decision_threshold": threshold,
+                    "prediction": "High Risk (Diabetic)" if high_risk else "Low Risk (Non-Diabetic)",
+                    "note": "Educational demonstration only - not a medical diagnosis.",
+                }
+                st.download_button(
+                    "Download prediction result (JSON)",
+                    data=json.dumps(result_payload, indent=2),
+                    file_name="diabetes_prediction_result.json",
+                    mime="application/json",
+                    use_container_width=True,
+                )
+        else:
+            st.info(
+                "Adjust the eight measurements (or load a sample patient) and press "
+                "**Predict Diabetes Risk**. The trained ANN runs on your values - "
+                "nothing is hardcoded."
+            )
+
+# --------------------------------------------------------------------------- #
+# Tab 2 - Performance and comparison
+# --------------------------------------------------------------------------- #
+with tab_performance:
+    st.subheader("Configuration comparison (Task 9)")
+    comparison = pd.DataFrame(
+        {
+            "Item": [
+                "Architecture", "Trainable parameters", "Optimizer", "Loss",
+                "Dropout", "Batch normalization", "Early stopping", "Class weighting",
+                "Ensemble members", "Decision threshold", "Engineered features",
+                "Batch size", "Epochs run", "Best epoch (validation loss)",
+                "Validation accuracy", "Validation F1",
+                "Test accuracy", "Test precision", "Test recall",
+                "Test F1-score", "Test ROC-AUC",
+            ],
+            configs["config_a"]["label"]: [
+                configs["config_a"]["architecture"],
+                configs["config_a"]["parameters"],
+                configs["config_a"]["optimizer"],
+                configs["config_a"]["loss"],
+                configs["config_a"]["dropout"],
+                configs["config_a"]["batch_normalization"],
+                configs["config_a"]["early_stopping"],
+                configs["config_a"]["class_weight"],
+                configs["config_a"].get("ensemble_members", 1),
+                configs["config_a"].get("threshold", 0.5),
+                "None",
+                configs["config_a"]["batch_size"],
+                configs["config_a"]["epochs_run"],
+                configs["config_a"]["best_epoch_by_val_loss"],
+                f"{configs['config_a']['validation']['accuracy']:.4f}",
+                f"{configs['config_a']['validation']['f1']:.4f}",
+                f"{configs['config_a']['test']['accuracy']:.4f}",
+                f"{configs['config_a']['test']['precision']:.4f}",
+                f"{configs['config_a']['test']['recall']:.4f}",
+                f"{configs['config_a']['test']['f1']:.4f}",
+                f"{configs['config_a']['test']['roc_auc']:.4f}",
+            ],
+            configs["config_b"]["label"]: [
+                configs["config_b"]["architecture"],
+                configs["config_b"]["parameters"],
+                configs["config_b"]["optimizer"],
+                configs["config_b"]["loss"],
+                configs["config_b"]["dropout"],
+                configs["config_b"]["batch_normalization"],
+                configs["config_b"]["early_stopping"],
+                configs["config_b"]["class_weight"],
+                configs["config_b"].get("ensemble_members", 1),
+                configs["config_b"].get("threshold", 0.5),
+                ", ".join(configs["config_b"].get("engineered_features", [])) or "None",
+                configs["config_b"]["batch_size"],
+                configs["config_b"]["epochs_run"],
+                configs["config_b"]["best_epoch_by_val_loss"],
+                f"{configs['config_b']['validation']['accuracy']:.4f}",
+                f"{configs['config_b']['validation']['f1']:.4f}",
+                f"{configs['config_b']['test']['accuracy']:.4f}",
+                f"{configs['config_b']['test']['precision']:.4f}",
+                f"{configs['config_b']['test']['recall']:.4f}",
+                f"{configs['config_b']['test']['f1']:.4f}",
+                f"{configs['config_b']['test']['roc_auc']:.4f}",
+            ],
+        }
+    )
+    st.dataframe(comparison, hide_index=True, use_container_width=True)
+    st.caption(
+        f"Model selected for the app default: {config_labels[selected_default]} "
+        f"({metrics['selection_rule']})."
+    )
+
+    st.subheader(f"Confusion matrix - {cfg['label']} (test set)")
+    cm = np.array(cfg["test"]["confusion_matrix"])
+    heatmap = go.Figure(
+        go.Heatmap(
+            z=cm,
+            x=["Predicted non-diabetic", "Predicted diabetic"],
+            y=["Actual non-diabetic", "Actual diabetic"],
+            text=cm,
+            texttemplate="%{text}",
+            colorscale="Blues",
+            showscale=False,
+        )
+    )
+    heatmap.update_layout(height=360, margin=dict(l=10, r=10, t=30, b=10))
+    st.plotly_chart(heatmap, use_container_width=True)
+    tn, fp, fn, tp = cm.ravel()
+    st.write(
+        f"True negatives **{tn}**, false positives **{fp}**, "
+        f"false negatives **{fn}**, true positives **{tp}** "
+        f"out of {cm.sum()} test records."
+    )
+
+    roc_col, imp_col = st.columns(2)
+    with roc_col:
+        st.subheader("ROC curve (test set)")
+        fig = go.Figure()
+        for key in ["config_a", "config_b"]:
+            curve = configs[key].get("test_roc_curve", {})
+            if curve:
+                fig.add_scatter(
+                    x=curve["fpr"], y=curve["tpr"], mode="lines",
+                    name=f"{configs[key]['label'].split(' - ')[0]} "
+                         f"(AUC {configs[key]['test']['roc_auc']:.3f})",
+                )
+        fig.add_scatter(x=[0, 1], y=[0, 1], mode="lines",
+                        line={"dash": "dash", "color": "gray"}, name="Random")
+        fig.update_layout(xaxis_title="False positive rate",
+                          yaxis_title="True positive rate", height=380)
+        st.plotly_chart(fig, use_container_width=True)
+    with imp_col:
+        st.subheader(f"Feature importance - {cfg['label'].split(' - ')[0]}")
+        importance = cfg.get("permutation_importance_validation", {})
+        if importance:
+            items = sorted(importance.items(), key=lambda kv: kv[1])
+            fig = go.Figure(go.Bar(
+                x=[v for _, v in items], y=[k for k, _ in items],
+                orientation="h", marker_color="#0D9488",
+            ))
+            fig.update_layout(
+                xaxis_title="Validation ROC-AUC drop when shuffled",
+                height=380, margin=dict(l=10, r=10, t=30, b=10),
+            )
+            st.plotly_chart(fig, use_container_width=True)
+            st.caption(
+                "Permutation importance on the validation set: larger drop = "
+                "the model relies on that input more."
+            )
+
+    st.subheader(f"Training curves - {cfg['label']}")
+    history = load_history(config_key)
+    loss_col, acc_col = st.columns(2)
+    with loss_col:
+        fig = go.Figure()
+        fig.add_scatter(y=history["loss"], name="Training loss")
+        fig.add_scatter(y=history["val_loss"], name="Validation loss")
+        fig.update_layout(title="Loss by epoch", xaxis_title="Epoch",
+                          yaxis_title="Binary cross-entropy", height=340)
+        st.plotly_chart(fig, use_container_width=True)
+    with acc_col:
+        fig = go.Figure()
+        fig.add_scatter(y=history["accuracy"], name="Training accuracy")
+        fig.add_scatter(y=history["val_accuracy"], name="Validation accuracy")
+        fig.update_layout(title="Accuracy by epoch", xaxis_title="Epoch",
+                          yaxis_title="Accuracy", height=340)
+        st.plotly_chart(fig, use_container_width=True)
+
+# --------------------------------------------------------------------------- #
+# Tab 3 - Data and methodology
+# --------------------------------------------------------------------------- #
+with tab_method:
+    st.subheader("Dataset")
+    dataset_info = metrics["dataset"]
+    st.write(
+        f"**{dataset_info['name']}** - {dataset_info['records']} records, "
+        f"8 diagnostic features, binary target `Outcome` "
+        f"({dataset_info['class_counts']['0']} non-diabetic, "
+        f"{dataset_info['class_counts']['1']} diabetic). "
+        "Source: Kaggle (UCI Machine Learning Repository origin; National "
+        "Institute of Diabetes and Digestive and Kidney Diseases)."
+    )
+    st.link_button(
+        "Open dataset on Kaggle",
+        dataset_info["source_url"],
+    )
+
+    df = load_dataset()
+    filter_cols = st.columns(3)
+    age_range = filter_cols[0].slider(
+        "Filter by age", int(df["Age"].min()), int(df["Age"].max()),
+        (int(df["Age"].min()), int(df["Age"].max())),
+    )
+    bmi_range = filter_cols[1].slider(
+        "Filter by BMI", float(df["BMI"].min()), float(df["BMI"].max()),
+        (float(df["BMI"].min()), float(df["BMI"].max())),
+    )
+    outcome_choice = filter_cols[2].selectbox(
+        "Filter by outcome", ["All", "Non-diabetic (0)", "Diabetic (1)"]
+    )
+    filtered = df[
+        df["Age"].between(*age_range) & df["BMI"].between(*bmi_range)
+    ]
+    if outcome_choice != "All":
+        filtered = filtered[filtered["Outcome"] == int(outcome_choice[-2])]
+    st.caption(f"Showing {len(filtered)} of {len(df)} records after filters.")
+    st.dataframe(filtered.head(20), hide_index=True, use_container_width=True)
+
+    dist_col, summary_col = st.columns(2)
+    with dist_col:
+        counts = df["Outcome"].value_counts().sort_index()
+        fig = go.Figure(
+            go.Bar(
+                x=["Non-diabetic (0)", "Diabetic (1)"],
+                y=counts.values,
+                marker_color=["#10B981", "#EF4444"],
+                text=counts.values,
+                textposition="outside",
+            )
+        )
+        fig.update_layout(title="Class distribution", yaxis_title="Records", height=340)
+        st.plotly_chart(fig, use_container_width=True)
+    with summary_col:
+        st.markdown("**Feature summary (full dataset)**")
+        st.dataframe(
+            df[FEATURES].describe().T[["mean", "std", "min", "50%", "max"]].round(2),
+            use_container_width=True,
+        )
+
+    st.subheader("Preprocessing (no data leakage)")
+    prep = metrics["preprocessing"]
+    st.markdown(
+        f"- **Missing values:** {prep['missing_values']}.\n"
+        f"- **Encoding:** {prep['encoding']}.\n"
+        f"- **Scaling:** {prep['scaling']} - neural networks train far better "
+        "when inputs share a similar scale.\n"
+        f"- **Split:** {metrics['split']['strategy']} "
+        f"(train {metrics['split']['train']}, validation {metrics['split']['validation']}, "
+        f"test {metrics['split']['test']}). Medians and scaler statistics come "
+        "from the training split only, and the test split is used once, for "
+        "final evaluation."
+    )
+    zero_counts = dataset_info["zero_as_missing_counts"]
+    st.dataframe(
+        pd.DataFrame(
+            {
+                "Feature (0 = missing)": list(zero_counts.keys()),
+                "Zero values in 768 records": list(zero_counts.values()),
+                "Training-split median used": [
+                    round(prep["medians"][k], 3) for k in zero_counts
+                ],
+            }
+        ),
+        hide_index=True,
+        use_container_width=True,
+    )
+
+    st.subheader("Dataset provenance")
+    st.markdown(
+        "Training file `dataset/diabetes.csv` was **downloaded from Kaggle** "
+        "(Pima Indians Diabetes Database) and verified: 768 rows x 9 columns, "
+        "500 non-diabetic / 268 diabetic, SHA-256 "
+        "`698c203a14aa31941d2251175330c9199f3ccdb31597abbba2a3e35416257a72`. "
+        "Its values match the UCI/OpenML original row for row."
+    )
+
+    st.subheader("Network architecture")
+    st.graphviz_chart(
+        """
+        digraph {
+            rankdir=LR;
+            node [shape=box, style="rounded,filled", fillcolor="#E6F4F1", color="#0D9488"];
+            input [label="Input\n8 diagnostic + 3 engineered (Config B)"];
+            h1 [label="Dense 64\nReLU + BatchNorm"];
+            d1 [label="Dropout 0.30"];
+            h2 [label="Dense 32\nReLU"];
+            d2 [label="Dropout 0.20"];
+            out [label="Dense 1\nSigmoid probability", fillcolor="#FEF3C7"];
+            input -> h1 -> d1 -> h2 -> d2 -> out;
+        }
+        """
+    )
+    st.caption(
+        "Config B diagram. Five copies of this network (different seeds) form "
+        "the final ensemble; their probabilities are averaged."
+    )
+    for key, config in configs.items():
+        st.markdown(f"**{config['label']}**")
+        st.code(config["architecture"], language="text")
+        st.write(
+            f"Activation: {config['activation']}. Loss: {config['loss']}. "
+            f"Optimizer: {config['optimizer']}. Batch size: {config['batch_size']}."
+        )
+
+    st.info(
+        "Limitations: a small, single-population dataset (females aged 21+ of "
+        "Pima Indian heritage), heavy missingness in Insulin and SkinThickness, "
+        "and no external clinical validation. This app is an educational "
+        "demonstration of ANN classification, not a diagnostic tool."
+    )
+
+st.divider()
+st.caption(
+    "ANN-06 Diabetes Prediction System | CSC-342(L) | AMIR HAMZA (15166) | "
+    "TensorFlow/Keras ANN + Streamlit | Educational demonstration only."
+)

@@ -1,0 +1,100 @@
+CSC342 FINAL TERM PROJECT - COMPLETE DETAILS
+=============================================
+Project        : ANN-06 - Diabetes Prediction System
+Student        : AMIR HAMZA
+Registration   : 15166
+Course         : CSC-342(L) Artificial Neural Networks and Deep Learning
+Instructor     : Muhammad Salman
+Presentation   : Wednesday, 30 December 2026
+Category       : ANN / MLP (TensorFlow/Keras + Streamlit)
+
+DATASET
+-------
+Source         : Kaggle - Pima Indians Diabetes Database
+                 (downloaded from kaggle.com/datasets/mragpavank/diabetes;
+                 allocated uciml page was unavailable when checked)
+File           : dataset/diabetes.csv (768 records x 9 columns)
+Classes        : 500 non-diabetic (0) / 268 diabetic (1)
+Features       : Pregnancies, Glucose, BloodPressure, SkinThickness,
+                 Insulin, BMI, DiabetesPedigreeFunction, Age
+Target         : Outcome (0/1)
+SHA-256        : 698c203a14aa31941d2251175330c9199f3ccdb31597abbba2a3e35416257a72
+Split          : Stratified 70% train (537) / 15% validation (115) / 15% test (116)
+
+PREPROCESSING
+-------------
+- Zero treated as missing for Glucose, BloodPressure, SkinThickness,
+  Insulin, BMI -> replaced with training-split medians (no leakage)
+- No categorical features, target already binary -> no encoding needed
+- StandardScaler fitted on the training split only
+- Config B adds 3 engineered features: Glucose x BMI, Age x BMI, Glucose/Age
+
+MODELS (trained from scratch, two configurations compared)
+----------------------------------------------------------
+Config A (Baseline MLP):
+  Input(8) -> Dense(32, ReLU) -> Dense(16, ReLU) -> Dense(1, Sigmoid)
+  Adam lr=0.001, binary cross-entropy, batch 32, fixed 100 epochs
+
+Config B (FINAL - Tuned MLP Ensemble):
+  Input(11) -> Dense(64, ReLU) -> BatchNorm -> Dropout(0.30)
+            -> Dense(32, ReLU) -> Dropout(0.20) -> Dense(1, Sigmoid)
+  Adam lr=0.0005 + ReduceLROnPlateau, early stopping (patience 12),
+  balanced class weights, 5-model seed ensemble (probabilities averaged)
+  Selected on validation performance (best of 13 candidates compared)
+
+RESULTS (held-out test set, 116 records)
+----------------------------------------
+                Config A      Config B (final)
+Accuracy        75.86%        79.31%
+Precision       69.70%        69.77%
+Recall          56.10%        73.17%
+F1-score        62.16%        71.43%
+ROC-AUC         0.8416        0.8631
+Confusion       [[65,10],     [[62,13],
+                 [18,23]]      [11,30]]
+Validation      70.43% acc    74.78% acc / 68.13% F1
+
+FILES IN THIS ZIP
+-----------------
+app.py                        Streamlit clinical-dashboard app (3 tabs:
+                              Live Prediction, Model Performance &
+                              Comparison, Data & Methodology)
+Project_Report.pdf            14-page report (all 20 required sections,
+                              CLO mapping, viva Q&A appendix)
+README.md                     Setup, results, deployment instructions
+requirements.txt              Pinned dependencies
+PROJECT_DETAILS.txt           This file
+dataset/diabetes.csv          Kaggle dataset used for training
+dataset/dataset_information.txt  Provenance + verification notes
+src/train_model.py            Reproducible training pipeline
+notebooks/model_training.ipynb  Executed training notebook
+models/model_config_a.keras   Baseline model
+models/model_config_b_member1..5.keras  Final ensemble members
+models/model_config_b.keras   Ensemble member 1
+models/trained_model.keras    Selected model copy
+models/preprocessor.json      Medians + scaler statistics
+results/metrics.json          All metrics (validation + test, both configs)
+results/model_comparison.csv  Side-by-side comparison table
+results/history_config_*.csv  Training history per epoch
+results/loss.png, accuracy.png, confusion_matrix.png,
+results/class_distribution.png, glucose_bmi_by_outcome.png  Graphs
+screenshots/README.txt        How to capture the 3 required screenshots
+.streamlit/config.toml        Clinical teal UI theme
+
+HOW TO RUN LOCALLY
+------------------
+pip install -r requirements.txt
+streamlit run app.py
+
+REMAINING STEPS (need your own accounts)
+---------------------------------------
+1. Create GitHub repo: CSC342-Project-15166-DiabetesPredictionSystem
+   and push this folder.
+2. Deploy app.py on Streamlit Community Cloud (share.streamlit.io).
+3. Paste the GitHub + live app links into README.md, app sidebar and
+   Project_Report.pdf Sections 16-17.
+4. Capture screenshots/application.png, application_performance.png and
+   application_methodology.png from the deployed app (report Section 15).
+5. Keep the deployed app live for the 30 Dec 2026 presentation/viva.
+
+NOTE: Educational demonstration only - not a medical diagnostic system.
