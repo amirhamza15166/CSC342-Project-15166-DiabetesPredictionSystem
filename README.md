@@ -5,8 +5,8 @@
 - **Student:** AMIR HAMZA
 - **Registration number:** 15166
 - **Assigned project:** ANN-06 — Diabetes Prediction System (ANN / MLP category)
-- **Live application:** [Add Streamlit Community Cloud URL after deployment]
-- **GitHub repository:** `CSC342-Project-15166-DiabetesPredictionSystem` — [Add public URL after publishing]
+- **Live application:** https://csc342-diabetes-15166.streamlit.app/
+- **GitHub repository:** https://github.com/amirhamza15166/CSC342-Project-15166-DiabetesPredictionSystem
 
 > **Educational demonstration only.** This system is a university project, not a
 > clinical diagnostic tool. The Pima dataset contains females aged 21+ of Pima
@@ -67,7 +67,7 @@ Config B is the selected model (best validation accuracy/F1 among the
 candidates tried): the ensemble, engineered interactions, dropout, batch
 normalization, early stopping, learning-rate reduction and balanced class
 weights improved recall from
-56.10% to 78.05% — important for a
+56.10% to 73.17% — important for a
 screening task, where a missed diabetic case costs more than a false alarm.
 Full metrics: `results/metrics.json`; comparison table:
 `results/model_comparison.csv`.
@@ -100,12 +100,16 @@ The app loads the actual trained `.keras` models (cached with
 `st.cache_resource`) and applies the exact preprocessing in
 `models/preprocessor.json`. No prediction is hardcoded.
 
-> Screenshot: capture the deployed app into `screenshots/application.png` after deployment, then replace this note with `![Streamlit application](screenshots/application.png)`.
+![Streamlit application - Live Prediction](screenshots/application.png)
+
+![Streamlit application - Model Performance and Comparison](screenshots/application_performance.png)
+
+![Streamlit application - Data and Methodology](screenshots/application_methodology.png)
 
 ## Installation and running locally
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/amirhamza15166/CSC342-Project-15166-DiabetesPredictionSystem.git
 cd CSC342-Project-15166-DiabetesPredictionSystem
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
@@ -123,12 +127,13 @@ The training walkthrough is also in `notebooks/model_training.ipynb`.
 
 ## Deployment (Streamlit Community Cloud)
 
-1. Push this repository to GitHub as
-   `CSC342-Project-15166-DiabetesPredictionSystem`.
-2. Open https://share.streamlit.io/ and sign in with GitHub.
-3. Select the repository and branch, set the main file to `app.py`.
-4. Deploy, test the public URL, then paste the live link at the top of this
-   README, in the `app.py` sidebar and in Sections 16–17 of `Project_Report.pdf`.
+This project is deployed on Streamlit Community Cloud from the GitHub
+repository above (branch `main`, main file `app.py`, Python 3.11):
+https://csc342-diabetes-15166.streamlit.app/
+
+To redeploy: open https://share.streamlit.io/, sign in with GitHub, select
+this repository and branch `main`, set the main file to `app.py`, and deploy.
+Dependencies are pinned in `requirements.txt`; no secrets are required.
 
 ## Project structure
 

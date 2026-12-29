@@ -223,8 +223,16 @@ with st.sidebar:
         "https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database",
         use_container_width=True,
     )
-    # Replace with the published repository URL after pushing to GitHub.
-    st.caption("GitHub repository: add the public link here and in README.md after publishing.")
+    st.link_button(
+        "GitHub repository",
+        "https://github.com/amirhamza15166/CSC342-Project-15166-DiabetesPredictionSystem",
+        use_container_width=True,
+    )
+    st.link_button(
+        "Live application",
+        "https://csc342-diabetes-15166.streamlit.app/",
+        use_container_width=True,
+    )
     st.divider()
     st.caption(
         "Dataset scope: the Pima Indians Diabetes dataset contains records of "
