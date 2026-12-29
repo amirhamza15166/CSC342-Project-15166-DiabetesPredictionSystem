@@ -185,6 +185,47 @@ st.markdown(
     [data-testid="stProgress"] > div > div > div {
         background: linear-gradient(90deg, #14B8A6, #F59E0B, #EF4444);
     }
+
+    /* Prediction result panel */
+    .result-banner { border-radius: 20px; padding: 22px 24px; color: #fff; display:flex;
+        align-items:center; gap:18px; box-shadow: 0 16px 34px rgba(7,51,47,.22); margin-bottom:16px; }
+    .result-banner.high { background: linear-gradient(120deg,#7F1D1D 0%,#DC2626 55%,#F97316 130%); }
+    .result-banner.low { background: linear-gradient(120deg,#052E2B 0%,#0F766E 55%,#14B8A6 130%); }
+    .result-icon { width:58px; height:58px; flex:0 0 58px; border-radius:50%; display:flex;
+        align-items:center; justify-content:center; font-size:30px; font-weight:800;
+        background:rgba(255,255,255,.18); border:2px solid rgba(255,255,255,.55); }
+    .result-title { font-size:30px; font-weight:800; line-height:1.1; }
+    .result-sub { opacity:.92; font-size:14.5px; margin-top:5px; }
+    .prob-card { background:#fff; border:1px solid #D9ECE9; border-radius:20px; padding:20px 24px;
+        display:flex; align-items:center; justify-content:space-between; gap:16px;
+        box-shadow:0 10px 26px rgba(7,51,47,.09); margin-bottom:18px; }
+    .prob-label { color:#52706B; font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .prob-value { font-size:58px; font-weight:800; line-height:1.05; }
+    .prob-value.high { color:#DC2626; } .prob-value.low { color:#0F766E; }
+    .prob-meta { text-align:right; color:#52706B; font-size:14px; line-height:1.7; }
+    .prob-meta b { color:#07332F; }
+    .risk-meter { position:relative; height:16px; border-radius:999px; margin:26px 4px 8px;
+        background:linear-gradient(90deg,#14B8A6 0%,#84CC16 30%,#F59E0B 52%,#F97316 74%,#DC2626 100%);
+        box-shadow:inset 0 2px 5px rgba(0,0,0,.18); }
+    .risk-marker { position:absolute; top:50%; width:26px; height:26px; border-radius:50%;
+        background:#fff; border:4px solid #07332F; transform:translate(-50%,-50%);
+        box-shadow:0 4px 12px rgba(7,51,47,.35); }
+    .risk-labels { display:flex; justify-content:space-between; color:#52706B;
+        font-size:12.5px; font-weight:700; margin:0 2px 6px; }
+    .ref-table { width:100%; border-collapse:separate; border-spacing:0; overflow:hidden;
+        border:1px solid #D9ECE9; border-radius:16px; background:#fff; font-size:14.5px; }
+    .ref-table th { background:linear-gradient(90deg,#07332F,#0F766E); color:#fff; text-align:left; padding:12px 16px; }
+    .ref-table td { padding:12px 16px; border-top:1px solid #E6F4F1; color:#07332F; }
+    .ref-table tr:nth-child(even) td { background:#F6FAF9; }
+    .chip { display:inline-block; padding:3px 11px; border-radius:999px; font-size:12px; font-weight:800; }
+    .chip.ok { background:#CCFBF1; color:#0F766E; } .chip.watch { background:#FEF3C7; color:#92400E; }
+    .chip.bad { background:#FEE2E2; color:#B91C1C; } .chip.info { background:#E6F4F1; color:#52706B; }
+    .empty-result { background:linear-gradient(140deg,#E6F4F1,#FFFFFF); border:1.5px dashed #5EEAD4;
+        border-radius:20px; padding:26px; color:#07332F; }
+    .empty-result .step { display:flex; gap:12px; align-items:center; margin-top:14px; font-size:15px; }
+    .empty-result .num { width:30px; height:30px; flex:0 0 30px; border-radius:50%; color:#fff;
+        background:linear-gradient(135deg,#0F766E,#14B8A6); display:flex; align-items:center;
+        justify-content:center; font-weight:800; }
     .app-footer {
         text-align: center; color: #52706B; font-size: 0.88rem; padding: 0.6rem 0 0.2rem 0;
     }
@@ -456,34 +497,68 @@ with tab_predict:
             else:
                 threshold = float(cfg.get("threshold", 0.5))
                 high_risk = probability >= threshold
-                if high_risk:
-                    st.error("### High Risk (Diabetic)")
-                else:
-                    st.success("### Low Risk (Non-Diabetic)")
-                st.metric("Predicted probability of diabetes", f"{probability:.1%}")
-                st.progress(min(max(probability, 0.0), 1.0))
+                risk_class = "high" if high_risk else "low"
+                risk_title = "High Risk (Diabetic)" if high_risk else "Low Risk (Non-Diabetic)"
+                risk_icon = "!" if high_risk else "\u2713"
+                risk_sub = (
+                    "The model estimate is above the 50% decision threshold. "
+                    "Please treat this as a screening signal, not a diagnosis."
+                    if high_risk else
+                    "The model estimate is below the 50% decision threshold. "
+                    "Keep up regular check-ups and a healthy routine."
+                )
+                st.markdown(
+                    f"<div class='result-banner {risk_class}'>"
+                    f"<div class='result-icon'>{risk_icon}</div>"
+                    f"<div><div class='result-title'>{risk_title}</div>"
+                    f"<div class='result-sub'>{risk_sub}</div></div></div>",
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    f"<div class='prob-card'><div>"
+                    f"<div class='prob-label'>Predicted probability of diabetes</div>"
+                    f"<div class='prob-value {risk_class}'>{probability:.1%}</div></div>"
+                    f"<div class='prob-meta'>Decision threshold<br><b>{threshold:.0%}</b><br>"
+                    f"Model<br><b>{cfg['label'].split(' - ')[0]}</b></div></div>"
+                    f"<div class='risk-meter'>"
+                    f"<div class='risk-marker' style='left:{probability * 100:.1f}%'></div></div>"
+                    f"<div class='risk-labels'><span>0% Low</span><span>50% Threshold</span>"
+                    f"<span>100% High</span></div>",
+                    unsafe_allow_html=True,
+                )
 
                 gauge = go.Figure(
                     go.Indicator(
                         mode="gauge+number",
                         value=probability * 100,
-                        number={"suffix": "%"},
+                        number={"suffix": "%", "font": {"size": 54, "color": "#07332F"}},
                         gauge={
-                            "axis": {"range": [0, 100]},
-                            "bar": {"color": "#EF4444" if high_risk else "#10B981"},
+                            "axis": {"range": [0, 100], "tickwidth": 1,
+                                     "tickcolor": "#99C9C2",
+                                     "tickfont": {"size": 13, "color": "#52706B"}},
+                            "bar": {"color": "#DC2626" if high_risk else "#0F766E",
+                                    "thickness": 0.32},
+                            "bgcolor": "rgba(0,0,0,0)",
+                            "borderwidth": 0,
                             "steps": [
-                                {"range": [0, 50], "color": "#D1FAE5"},
-                                {"range": [50, 100], "color": "#FEE2E2"},
+                                {"range": [0, 30], "color": "#CCFBF1"},
+                                {"range": [30, 50], "color": "#FEF3C7"},
+                                {"range": [50, 75], "color": "#FED7AA"},
+                                {"range": [75, 100], "color": "#FECACA"},
                             ],
                             "threshold": {
-                                "line": {"color": "#111827", "width": 3},
+                                "line": {"color": "#07332F", "width": 4},
+                                "thickness": 0.85,
                                 "value": threshold * 100,
                             },
                         },
-                        title={"text": f"Diabetes probability (decision threshold {threshold:.0%})"},
+                        title={"text": f"Diabetes probability (decision threshold {threshold:.0%})",
+                               "font": {"size": 16, "color": "#52706B"}},
                     )
                 )
-                gauge.update_layout(height=260, margin=dict(l=20, r=20, t=50, b=10))
+                gauge.update_layout(height=300, margin=dict(l=24, r=24, t=56, b=8),
+                                    paper_bgcolor="rgba(0,0,0,0)",
+                                    font={"family": "Inter, sans-serif"})
                 st.plotly_chart(gauge, use_container_width=True)
 
                 if imputed:
@@ -493,8 +568,30 @@ with tab_predict:
                         + ". This is the same missing-value handling used in training."
                     )
                 st.markdown("**Your inputs against reference ranges**")
-                st.dataframe(
-                    clinical_benchmarks(values), hide_index=True, use_container_width=True
+                bench = clinical_benchmarks(values)
+                rows_html = ""
+                for _, row in bench.iterrows():
+                    note = str(row["Reference context"]).lower()
+                    if any(k in note for k in ["diabetes range", "obese", "stage 2"]):
+                        chip, chip_text = "bad", "High"
+                    elif any(k in note for k in ["impaired", "overweight", "elevated",
+                                                 "underweight", "stage 1"]):
+                        chip, chip_text = "watch", "Watch"
+                    elif "unknown" in note:
+                        chip, chip_text = "info", "Imputed"
+                    else:
+                        chip, chip_text = "ok", "Normal"
+                    rows_html += (
+                        f"<tr><td><b>{row['Measurement']}</b></td>"
+                        f"<td>{row['Your value']}</td>"
+                        f"<td>{row['Reference context']}</td>"
+                        f"<td><span class='chip {chip}'>{chip_text}</span></td></tr>"
+                    )
+                st.markdown(
+                    "<table class='ref-table'><tr><th>Measurement</th><th>Your value</th>"
+                    "<th>Reference context</th><th>Status</th></tr>"
+                    + rows_html + "</table>",
+                    unsafe_allow_html=True,
                 )
                 st.caption(
                     "Reference ranges are general educational context, not a diagnosis. "
@@ -518,10 +615,14 @@ with tab_predict:
                     use_container_width=True,
                 )
         else:
-            st.info(
-                "Adjust the eight measurements (or load a sample patient) and press "
-                "**Predict Diabetes Risk**. The trained ANN runs on your values - "
-                "nothing is hardcoded."
+            st.markdown(
+                "<div class='empty-result'><b style='font-size:19px'>Your result will appear here</b>"
+                "<div class='step'><div class='num'>1</div>Adjust the eight measurements, "
+                "or load a sample patient.</div>"
+                "<div class='step'><div class='num'>2</div>Press <b>Predict Diabetes Risk</b>.</div>"
+                "<div class='step'><div class='num'>3</div>The trained ANN runs on your values - "
+                "nothing is hardcoded.</div></div>",
+                unsafe_allow_html=True,
             )
 
 # --------------------------------------------------------------------------- #
