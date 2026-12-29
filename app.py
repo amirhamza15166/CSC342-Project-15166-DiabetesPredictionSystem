@@ -429,7 +429,7 @@ with st.expander("How to use this app in 30 seconds", expanded=False):
     st.markdown(
         "1. **Live Prediction:** load a sample patient or enter the 8 measurements, "
         "then press **Predict Diabetes Risk**.\n"
-        "2. **Model Performance:** compare Config A vs Config B — metrics, confusion "
+        "2. **Model Performance:** compare Config A vs Config B - metrics, confusion "
         "matrix, ROC curve, feature importance and training curves.\n"
         "3. **Data & Methodology:** dataset, preprocessing, architecture diagram and limitations.\n"
         "Switch configurations any time from the sidebar selector."

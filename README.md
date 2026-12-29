@@ -2,7 +2,7 @@
 
 # 🩺 ANN-06 Diabetes Prediction System
 
-**CSC-342(L) Artificial Neural Networks and Deep Learning — Final Term Project**
+**CSC-342(L) Artificial Neural Networks and Deep Learning - Final Term Project**
 
 ![Python](https://img.shields.io/badge/Python-3.11-0F766E?style=for-the-badge&logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow%2FKeras-ANN%20MLP-0B4F4A?style=for-the-badge&logo=tensorflow&logoColor=white)
@@ -12,13 +12,13 @@
 
 **[▶ Open the live application](https://csc342-diabetes-15166.streamlit.app/)**
 
-![Diabetes Prediction System — Live Prediction](screenshots/application.png)
+![Diabetes Prediction System - Live Prediction](screenshots/application.png)
 
 </div>
 
 - **Student:** AMIR HAMZA
 - **Registration number:** 15166
-- **Assigned project:** ANN-06 — Diabetes Prediction System (ANN / MLP category)
+- **Assigned project:** ANN-06 - Diabetes Prediction System (ANN / MLP category)
 - **Live application:** https://csc342-diabetes-15166.streamlit.app/
 - **GitHub repository:** https://github.com/amirhamza15166/CSC342-Project-15166-DiabetesPredictionSystem
 
@@ -47,15 +47,15 @@ original) and is included at `dataset/diabetes.csv`; see
 - **Missing values:** 0 is physiologically impossible for Glucose (5),
   BloodPressure (35), SkinThickness (227), Insulin (374) and BMI (11), so 0 is
   treated as missing and replaced with the **training-split median**.
-- **Encoding:** none required — all inputs are numeric and the target is binary.
+- **Encoding:** none required - all inputs are numeric and the target is binary.
 - **Scaling:** `StandardScaler` fitted on the training split only.
 - **Split:** stratified 70% train (537) / 15% validation (115) / 15% test (116),
   seed 42. The test set is used once, for final evaluation; the app's default
   model is selected by validation F1-score.
 - **Two ANN configurations trained from scratch** with TensorFlow/Keras:
-  - **Config A — Baseline MLP:** Input(8) → Dense(32, ReLU) → Dense(16, ReLU) →
+  - **Config A - Baseline MLP:** Input(8) → Dense(32, ReLU) → Dense(16, ReLU) →
     Dense(1, Sigmoid); Adam lr=0.001; fixed 100 epochs.
-  - **Config B — Final Tuned MLP Ensemble:** Input(11 = 8 diagnostic + 3
+  - **Config B - Final Tuned MLP Ensemble:** Input(11 = 8 diagnostic + 3
     engineered interactions: Glucose×BMI, Age×BMI, Glucose/Age) →
     Dense(64, ReLU) → BatchNorm → Dropout(0.30) → Dense(32, ReLU) →
     Dropout(0.20) → Dense(1, Sigmoid); Adam lr=0.0005 with
@@ -67,7 +67,7 @@ original) and is included at `dataset/diabetes.csv`; see
 
 ## Results (held-out test set, 116 records)
 
-| Metric | Config A — Baseline MLP | Config B — Tuned MLP |
+| Metric | Config A - Baseline MLP | Config B - Tuned MLP |
 |---|---|---|
 | Accuracy | 75.86% | 79.31% |
 | Precision | 69.70% | 69.77% |
@@ -81,7 +81,7 @@ Config B is the selected model (best validation accuracy/F1 among the
 candidates tried): the ensemble, engineered interactions, dropout, batch
 normalization, early stopping, learning-rate reduction and balanced class
 weights improved recall from
-56.10% to 73.17% — important for a
+56.10% to 73.17% - important for a
 screening task, where a missed diabetic case costs more than a false alarm.
 Full metrics: `results/metrics.json`; comparison table:
 `results/model_comparison.csv`.
