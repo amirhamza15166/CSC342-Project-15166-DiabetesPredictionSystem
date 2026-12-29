@@ -77,10 +77,10 @@ TARGET = "Outcome"
 # measurements, so 0 encodes "missing" (Pregnancies = 0 is a real value).
 ZERO_AS_MISSING = ["Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"]
 
-TEAL = "#0D9488"
-BLUE = "#1D4ED8"
-CORAL = "#EF4444"
-GREEN = "#10B981"
+TEAL = "#0F766E"  # clinical-teal design system, matches the Streamlit app
+BLUE = "#64748B"  # slate for the baseline configuration
+CORAL = "#F59E0B"  # amber for validation curves / diabetic class
+GREEN = "#14B8A6"  # bright teal for the non-diabetic class
 
 
 def set_seeds(seed: int = SEED) -> None:
@@ -316,6 +316,9 @@ def permutation_importance(models, x, y, feature_names) -> dict:
 # --------------------------------------------------------------------------- #
 def save_graphs(histories: dict, metrics: dict, df: pd.DataFrame) -> None:
     sns.set_theme(style="whitegrid")
+    plt.rcParams.update({"text.color": "#07332F", "axes.labelcolor": "#07332F",
+                         "axes.edgecolor": "#D9ECE9", "grid.color": "#E6F4F1",
+                         "xtick.color": "#52706B", "ytick.color": "#52706B"})
     colours = {"config_a": BLUE, "config_b": TEAL}
 
     # Training / validation loss (both configurations)
@@ -353,7 +356,7 @@ def save_graphs(histories: dict, metrics: dict, df: pd.DataFrame) -> None:
     for ax, key in zip(axes, ["config_a", "config_b"]):
         cm = np.array(metrics[key]["test"]["confusion_matrix"])
         sns.heatmap(
-            cm, annot=True, fmt="d", cmap="Blues", cbar=False, ax=ax,
+            cm, annot=True, fmt="d", cmap="YlGnBu", cbar=False, ax=ax,
             xticklabels=["Pred. 0", "Pred. 1"], yticklabels=["Actual 0", "Actual 1"],
         )
         ax.set_title(CONFIG_INFO[key]["label"], fontsize=10)
