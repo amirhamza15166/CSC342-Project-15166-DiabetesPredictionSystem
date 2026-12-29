@@ -1,0 +1,398 @@
+{
+  "project": "ANN-06 Diabetes Prediction System",
+  "student": "AMIR HAMZA",
+  "registration_number": "15166",
+  "dataset": {
+    "name": "Pima Indians Diabetes Database",
+    "source_url": "https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database",
+    "downloaded_from": "Kaggle (diabetes.csv downloaded 2026-12-26; SHA-256 698c203a14aa31941d2251175330c9199f3ccdb31597abbba2a3e35416257a72)",
+    "records": 768,
+    "features": [
+      "Pregnancies",
+      "Glucose",
+      "BloodPressure",
+      "SkinThickness",
+      "Insulin",
+      "BMI",
+      "DiabetesPedigreeFunction",
+      "Age"
+    ],
+    "target": "Outcome",
+    "class_counts": {
+      "0": 500,
+      "1": 268
+    },
+    "zero_as_missing_counts": {
+      "Glucose": 5,
+      "BloodPressure": 35,
+      "SkinThickness": 227,
+      "Insulin": 374,
+      "BMI": 11
+    },
+    "duplicates": 0
+  },
+  "split": {
+    "strategy": "Stratified 70% train / 15% validation / 15% test, seed 42",
+    "train": 537,
+    "validation": 115,
+    "test": 116
+  },
+  "preprocessing": {
+    "missing_values": "0 treated as missing for Glucose, BloodPressure, SkinThickness, Insulin, BMI; replaced with training-split medians",
+    "encoding": "No categorical features; target already binary (0/1), no encoding required",
+    "scaling": "StandardScaler fitted on the training split only",
+    "engineered_features_config_b": "Glucose_x_BMI = Glucose*BMI/100, Age_x_BMI = Age*BMI/10, Glucose_per_Age = Glucose/Age (computed after imputation, before scaling)",
+    "ensemble_config_b": "5 MLPs with seeds 42/1/7/21/99; predicted probabilities averaged",
+    "threshold_config_b": "Chosen on validation accuracy with recall >= 0.70 guard; Config A uses the 0.5 default",
+    "medians": {
+      "Glucose": 117.0,
+      "BloodPressure": 72.0,
+      "SkinThickness": 29.0,
+      "Insulin": 126.0,
+      "BMI": 32.4
+    }
+  },
+  "selected_model": "config_b",
+  "selection_rule": "Highest validation F1-score (test set not used for selection)",
+  "configurations": {
+    "config_a": {
+      "label": "Config A - Baseline MLP",
+      "architecture": "Input(8) -> Dense(32, ReLU) -> Dense(16, ReLU) -> Dense(1, Sigmoid)",
+      "hidden_layers": "32, 16",
+      "activation": "ReLU (hidden), Sigmoid (output)",
+      "optimizer": "Adam (lr=0.001)",
+      "loss": "Binary cross-entropy",
+      "dropout": "None",
+      "batch_normalization": "No",
+      "early_stopping": "No (fixed 100 epochs)",
+      "class_weight": "None",
+      "batch_size": 32,
+      "max_epochs": 100,
+      "parameters": 833,
+      "ensemble_members": 1,
+      "ensemble_seeds": [
+        42
+      ],
+      "engineered_features": [],
+      "threshold": 0.5,
+      "epochs_run": 100,
+      "member_epochs_run": [
+        100
+      ],
+      "best_epoch_by_val_loss": 9,
+      "member_best_epochs": [
+        9
+      ],
+      "training_seconds": 12.26,
+      "validation": {
+        "accuracy": 0.7043478260869566,
+        "precision": 0.5714285714285714,
+        "recall": 0.6,
+        "f1": 0.5853658536585366,
+        "roc_auc": 0.7773333333333333,
+        "threshold": 0.5,
+        "confusion_matrix": [
+          [
+            57,
+            18
+          ],
+          [
+            16,
+            24
+          ]
+        ],
+        "classification_report": "                  precision    recall  f1-score   support\n\nNon-diabetic (0)     0.7808    0.7600    0.7703        75\n    Diabetic (1)     0.5714    0.6000    0.5854        40\n\n        accuracy                         0.7043       115\n       macro avg     0.6761    0.6800    0.6778       115\n    weighted avg     0.7080    0.7043    0.7060       115\n"
+      },
+      "test": {
+        "accuracy": 0.7586206896551724,
+        "precision": 0.696969696969697,
+        "recall": 0.5609756097560976,
+        "f1": 0.6216216216216216,
+        "roc_auc": 0.8416260162601626,
+        "threshold": 0.5,
+        "confusion_matrix": [
+          [
+            65,
+            10
+          ],
+          [
+            18,
+            23
+          ]
+        ],
+        "classification_report": "                  precision    recall  f1-score   support\n\nNon-diabetic (0)     0.7831    0.8667    0.8228        75\n    Diabetic (1)     0.6970    0.5610    0.6216        41\n\n        accuracy                         0.7586       116\n       macro avg     0.7401    0.7138    0.7222       116\n    weighted avg     0.7527    0.7586    0.7517       116\n"
+      },
+      "test_roc_curve": {
+        "fpr": [
+          0.0,
+          0.0,
+          0.0,
+          0.0133,
+          0.0133,
+          0.0667,
+          0.0667,
+          0.0933,
+          0.0933,
+          0.1067,
+          0.1067,
+          0.1333,
+          0.1333,
+          0.16,
+          0.16,
+          0.1867,
+          0.1867,
+          0.24,
+          0.24,
+          0.2533,
+          0.2533,
+          0.2667,
+          0.2667,
+          0.28,
+          0.28,
+          0.3067,
+          0.3067,
+          0.32,
+          0.32,
+          0.3333,
+          0.3333,
+          0.3733,
+          0.3733,
+          0.4,
+          0.4,
+          0.44,
+          0.44,
+          0.52,
+          0.52,
+          0.5333,
+          0.5333,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.0244,
+          0.2683,
+          0.2683,
+          0.4146,
+          0.4146,
+          0.439,
+          0.439,
+          0.4634,
+          0.4634,
+          0.5122,
+          0.5122,
+          0.561,
+          0.561,
+          0.5854,
+          0.5854,
+          0.6585,
+          0.6585,
+          0.6829,
+          0.6829,
+          0.7073,
+          0.7073,
+          0.7561,
+          0.7561,
+          0.7805,
+          0.7805,
+          0.8049,
+          0.8049,
+          0.8293,
+          0.8293,
+          0.8537,
+          0.8537,
+          0.878,
+          0.878,
+          0.9024,
+          0.9024,
+          0.9268,
+          0.9268,
+          0.9756,
+          0.9756,
+          1.0,
+          1.0
+        ]
+      },
+      "permutation_importance_validation": {
+        "Glucose": 0.1275,
+        "BMI": 0.0277,
+        "Age": 0.0257,
+        "Pregnancies": 0.0142,
+        "Insulin": 0.0141,
+        "DiabetesPedigreeFunction": 0.0134,
+        "BloodPressure": -0.0055,
+        "SkinThickness": -0.0264
+      }
+    },
+    "config_b": {
+      "label": "Config B - Final Tuned MLP Ensemble (5 models)",
+      "architecture": "Input(11 = 8 diagnostic + 3 engineered interactions) -> Dense(64, ReLU) -> BatchNorm -> Dropout(0.30) -> Dense(32, ReLU) -> Dropout(0.20) -> Dense(1, Sigmoid); 5-model seed ensemble, probabilities averaged",
+      "hidden_layers": "64, 32",
+      "activation": "ReLU (hidden), Sigmoid (output)",
+      "optimizer": "Adam (lr=0.0005, ReduceLROnPlateau)",
+      "loss": "Binary cross-entropy",
+      "dropout": "0.30 / 0.20",
+      "batch_normalization": "Yes",
+      "early_stopping": "Yes (monitor val_loss, patience=12, restore best)",
+      "class_weight": "Balanced (inversely proportional to training class counts)",
+      "batch_size": 32,
+      "max_epochs": 200,
+      "parameters": 3137,
+      "ensemble_members": 5,
+      "ensemble_seeds": [
+        42,
+        1,
+        7,
+        21,
+        99
+      ],
+      "engineered_features": [
+        "Glucose_x_BMI",
+        "Age_x_BMI",
+        "Glucose_per_Age"
+      ],
+      "threshold": 0.5,
+      "epochs_run": 30,
+      "member_epochs_run": [
+        30,
+        24,
+        15,
+        32,
+        26
+      ],
+      "best_epoch_by_val_loss": 18,
+      "member_best_epochs": [
+        18,
+        12,
+        3,
+        20,
+        14
+      ],
+      "training_seconds": 23.8,
+      "validation": {
+        "accuracy": 0.7478260869565218,
+        "precision": 0.6078431372549019,
+        "recall": 0.775,
+        "f1": 0.6813186813186813,
+        "roc_auc": 0.8086666666666666,
+        "threshold": 0.5,
+        "confusion_matrix": [
+          [
+            55,
+            20
+          ],
+          [
+            9,
+            31
+          ]
+        ],
+        "classification_report": "                  precision    recall  f1-score   support\n\nNon-diabetic (0)     0.8594    0.7333    0.7914        75\n    Diabetic (1)     0.6078    0.7750    0.6813        40\n\n        accuracy                         0.7478       115\n       macro avg     0.7336    0.7542    0.7363       115\n    weighted avg     0.7719    0.7478    0.7531       115\n"
+      },
+      "test": {
+        "accuracy": 0.7931034482758621,
+        "precision": 0.6976744186046512,
+        "recall": 0.7317073170731707,
+        "f1": 0.7142857142857143,
+        "roc_auc": 0.8630894308943089,
+        "threshold": 0.5,
+        "confusion_matrix": [
+          [
+            62,
+            13
+          ],
+          [
+            11,
+            30
+          ]
+        ],
+        "classification_report": "                  precision    recall  f1-score   support\n\nNon-diabetic (0)     0.8493    0.8267    0.8378        75\n    Diabetic (1)     0.6977    0.7317    0.7143        41\n\n        accuracy                         0.7931       116\n       macro avg     0.7735    0.7792    0.7761       116\n    weighted avg     0.7957    0.7931    0.7942       116\n"
+      },
+      "test_roc_curve": {
+        "fpr": [
+          0.0,
+          0.0,
+          0.0,
+          0.0133,
+          0.0133,
+          0.04,
+          0.04,
+          0.0667,
+          0.0667,
+          0.08,
+          0.08,
+          0.1067,
+          0.1067,
+          0.12,
+          0.12,
+          0.1333,
+          0.1333,
+          0.1733,
+          0.1733,
+          0.2,
+          0.2,
+          0.2267,
+          0.2267,
+          0.2533,
+          0.2533,
+          0.2933,
+          0.2933,
+          0.4267,
+          0.4267,
+          0.5333,
+          0.5333,
+          0.6267,
+          0.6267,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.0244,
+          0.2439,
+          0.2439,
+          0.3659,
+          0.3659,
+          0.4146,
+          0.4146,
+          0.439,
+          0.439,
+          0.4634,
+          0.4634,
+          0.5122,
+          0.5122,
+          0.6341,
+          0.6341,
+          0.7073,
+          0.7073,
+          0.7317,
+          0.7317,
+          0.7561,
+          0.7561,
+          0.7805,
+          0.7805,
+          0.8293,
+          0.8293,
+          0.9024,
+          0.9024,
+          0.9268,
+          0.9268,
+          0.9756,
+          0.9756,
+          1.0,
+          1.0
+        ]
+      },
+      "permutation_importance_validation": {
+        "Glucose_x_BMI": 0.0271,
+        "Glucose": 0.0261,
+        "Pregnancies": 0.0167,
+        "Age_x_BMI": 0.0163,
+        "Age": 0.0133,
+        "BMI": 0.0064,
+        "DiabetesPedigreeFunction": 0.0048,
+        "Insulin": -0.001,
+        "BloodPressure": -0.0031,
+        "SkinThickness": -0.0067,
+        "Glucose_per_Age": -0.0104
+      }
+    }
+  }
+}
